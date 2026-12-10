@@ -13,6 +13,7 @@ import markdown
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 SITE = "Further Live Bot"
+BASE_URL = "https://furtherlivebot.github.io"
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -47,6 +48,17 @@ def main():
     (OUT / "index.html").write_text(
         PAGE.format(title=SITE, desc="Practical Python and AI tutorials", site=SITE,
                     body=f"<h1>Latest posts</h1><ul>{items}</ul>"), encoding="utf-8")
+    (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    (OUT / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n", encoding="utf-8")
+    urls = [f"<url><loc>{BASE_URL}/</loc></url>"] + [
+        f"<url><loc>{BASE_URL}/{html.escape(s)}.html</loc><lastmod>{html.escape(d)}</lastmod></url>"
+        for d, s, _ in posts
+    ]
+    (OUT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls) + "\n</urlset>\n", encoding="utf-8")
     print(f"built {len(posts)} posts")
 
 
