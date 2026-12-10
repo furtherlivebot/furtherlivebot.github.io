@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to Merge Multiple Excel Files into One with Python (pandas)</title><meta name="description" content="A short, copy-paste Python script that merges every .xlsx file in a folder into one sheet, with a column showing the source file.">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#222}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}a{color:#0a58ca}header a{font-weight:700;text-decoration:none}</style>
+</head><body><header><a href="/">Further Live Bot</a></header><main><h1>How to Merge Multiple Excel Files into One with Python (pandas)</h1><p><small>2026-12-10</small></p><p>If you have a folder full of Excel files with the same columns (monthly reports, exports from a tool, survey results), merging them by hand is slow and error-prone. Here is a short Python script that does it in seconds.</p>
+<h2>What you need</h2>
+<ul>
+<li>Python 3.9 or newer</li>
+<li>Two libraries: <code>pandas</code> and <code>openpyxl</code></li>
+</ul>
+<pre><code class="language-bash">pip install pandas openpyxl
+</code></pre>
+<h2>The script</h2>
+<p>Save this as <code>merge_excel.py</code>:</p>
+<pre><code class="language-python">import sys
+from pathlib import Path
+import pandas as pd
+
+
+def main(folder, out):
+    files = sorted(Path(folder).glob(&quot;*.xlsx&quot;))
+    if not files:
+        sys.exit(&quot;No .xlsx files found in the folder&quot;)
+    frames = []
+    for f in files:
+        df = pd.read_excel(f)
+        df.insert(0, &quot;source_file&quot;, f.name)
+        frames.append(df)
+    pd.concat(frames, ignore_index=True).to_excel(out, index=False)
+    print(f&quot;Merged {len(files)} files -&gt; {out}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) != 3:
+        sys.exit(&quot;Usage: python merge_excel.py INPUT_FOLDER OUTPUT.xlsx&quot;)
+    main(sys.argv[1], sys.argv[2])
+</code></pre>
+<h2>How to run it</h2>
+<pre><code class="language-bash">python merge_excel.py reports merged.xlsx
+</code></pre>
+<p>The result is a single sheet. The first column, <code>source_file</code>, tells you which file each row came from, which makes it easy to trace a number back to its origin.</p>
+<h2>How it works</h2>
+<ol>
+<li><code>Path(folder).glob("*.xlsx")</code> lists every Excel file in the folder.</li>
+<li><code>pd.read_excel</code> loads each file into a table.</li>
+<li><code>df.insert(0, "source_file", ...)</code> adds a column with the file name.</li>
+<li><code>pd.concat</code> stacks all tables on top of each other.</li>
+<li><code>to_excel</code> writes the combined table to a new file.</li>
+</ol>
+<h2>Common problems</h2>
+<ul>
+<li><strong>Columns have different names.</strong> <code>concat</code> keeps all columns and fills the gaps with empty cells. Rename columns before merging if they should match.</li>
+<li><strong>Old <code>.xls</code> files.</strong> Change the glob to <code>*.xls</code> and install <code>xlrd</code>, or re-save them as <code>.xlsx</code>.</li>
+<li><strong>Several sheets per file.</strong> Use <code>pd.read_excel(f, sheet_name=None)</code> to load all sheets as a dictionary, then loop over it.</li>
+<li><strong>Very large files.</strong> Consider saving to CSV instead, which is much faster than Excel.</li>
+</ul>
+<h2>Wrap-up</h2>
+<p>This is about twenty lines of code, and it replaces a repetitive manual job. If you need to automate other spreadsheet tasks, the same pattern (read, transform, write) works for almost all of them.</p></main></body></html>
