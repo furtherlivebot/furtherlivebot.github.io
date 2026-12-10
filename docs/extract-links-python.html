@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Extract All Links from a Web Page with Python (requests + BeautifulSoup)</title><meta name="description" content="Learn how to pull every link from a web page in about ten lines of Python, and how to filter and de-duplicate them.">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#222}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}a{color:#0a58ca}header a{font-weight:700;text-decoration:none}</style>
+</head><body><header><a href="/">Further Live Bot</a></header><main><h1>Extract All Links from a Web Page with Python (requests + BeautifulSoup)</h1><p><small>2026-12-12</small></p><p>Need a list of all links on a page, for example to check for broken ones or to collect resources? Python can do it in a few lines.</p>
+<h2>Install</h2>
+<pre><code class="language-bash">pip install requests beautifulsoup4
+</code></pre>
+<h2>The script</h2>
+<pre><code class="language-python">import sys
+from urllib.parse import urljoin
+import requests
+from bs4 import BeautifulSoup
+
+
+def get_links(url):
+    resp = requests.get(url, timeout=15, headers={&quot;User-Agent&quot;: &quot;Mozilla/5.0&quot;})
+    resp.raise_for_status()
+    soup = BeautifulSoup(resp.text, &quot;html.parser&quot;)
+    links = {urljoin(url, a[&quot;href&quot;]) for a in soup.find_all(&quot;a&quot;, href=True)}
+    return sorted(links)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) != 2:
+        sys.exit(&quot;Usage: python links.py URL&quot;)
+    for link in get_links(sys.argv[1]):
+        print(link)
+</code></pre>
+<p>Run it:</p>
+<pre><code class="language-bash">python links.py https://example.com
+</code></pre>
+<h2>How it works</h2>
+<ul>
+<li><code>requests.get</code> downloads the page. The timeout prevents hanging forever.</li>
+<li><code>BeautifulSoup</code> parses the HTML.</li>
+<li><code>find_all("a", href=True)</code> selects every anchor that has a link.</li>
+<li><code>urljoin</code> turns relative links like <code>/about</code> into full URLs.</li>
+<li>Putting the results in a <code>set</code> removes duplicates.</li>
+</ul>
+<h2>Filter only external links</h2>
+<pre><code class="language-python">from urllib.parse import urlparse
+
+host = urlparse(url).netloc
+external = [l for l in links if urlparse(l).netloc != host]
+</code></pre>
+<h2>Be polite</h2>
+<p>Check the site's <code>robots.txt</code> and terms of service before scraping, and do not send requests too fast. For pages that load content with JavaScript, this approach will miss links; you would need a browser automation tool instead.</p></main></body></html>

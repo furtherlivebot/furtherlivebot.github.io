@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python: Batch Rename Files in a Folder (Safe, with Dry Run)</title><meta name="description" content="A safe Python script to batch rename files with a prefix, numbering or text replacement, with a dry-run mode so you can preview changes first.">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#222}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}a{color:#0a58ca}header a{font-weight:700;text-decoration:none}</style>
+</head><body><header><a href="/">Further Live Bot</a></header><main><h1>Python: Batch Rename Files in a Folder (Safe, with Dry Run)</h1><p><small>2026-12-11</small></p><p>Renaming hundreds of files by hand is tedious. A short Python script can do it, but a bad rename can be hard to undo. This script has a <strong>dry run</strong> mode that prints what it would do without touching anything.</p>
+<h2>The script</h2>
+<p>Save as <code>rename_files.py</code>:</p>
+<pre><code class="language-python">import sys
+from pathlib import Path
+
+
+def main(folder, old, new, apply):
+    for f in sorted(Path(folder).iterdir()):
+        if not f.is_file() or old not in f.name:
+            continue
+        target = f.with_name(f.name.replace(old, new))
+        if target.exists():
+            print(f&quot;SKIP (target exists): {target.name}&quot;)
+            continue
+        print(f&quot;{f.name} -&gt; {target.name}&quot;)
+        if apply:
+            f.rename(target)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &lt; 4:
+        sys.exit(&quot;Usage: python rename_files.py FOLDER OLD NEW [--apply]&quot;)
+    main(sys.argv[1], sys.argv[2], sys.argv[3], &quot;--apply&quot; in sys.argv)
+</code></pre>
+<h2>Usage</h2>
+<p>Preview first:</p>
+<pre><code class="language-bash">python rename_files.py photos IMG_ holiday_
+</code></pre>
+<p>If the list looks right, run it for real:</p>
+<pre><code class="language-bash">python rename_files.py photos IMG_ holiday_ --apply
+</code></pre>
+<h2>Why it is safe</h2>
+<ul>
+<li>Nothing changes unless you pass <code>--apply</code>.</li>
+<li>It never overwrites an existing file; it skips and tells you.</li>
+<li>It only touches files, not sub-folders.</li>
+</ul>
+<h2>Variations</h2>
+<ul>
+<li><strong>Add a prefix to everything:</strong> change the target to <code>f.with_name("2026_" + f.name)</code>.</li>
+<li><strong>Number files:</strong> loop with <code>enumerate</code> and build names like <code>f"{i:03d}{f.suffix}"</code>.</li>
+<li><strong>Lowercase extensions:</strong> use <code>f.suffix.lower()</code>.</li>
+</ul>
+<p>Always run the dry run first, and keep a backup of important folders.</p></main></body></html>
