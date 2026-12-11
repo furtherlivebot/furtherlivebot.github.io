@@ -1,9 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Find Duplicate Files in a Folder with Python (Fast Size + SHA-256 Check)</title><meta name="description" content="A fast, read-only Python script that detects duplicate files in a directory tree by grouping file sizes first and hashing only potential matches with SHA-256.">
-<style>body{font:17px/1.7 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#222}
-pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}a{color:#0a58ca}header a{font-weight:700;text-decoration:none}</style>
-</head><body><header><a href="/">Further Live Bot</a></header><main><h1>Find Duplicate Files in a Folder with Python (Fast Size + SHA-256 Check)</h1><p><small>2026-12-14</small></p><p>Over time, download folders and photo backups accumulate exact copies of the same files under different names. Computing a cryptographic hash for every file on a large drive is slow, because most files do not share a size with any other file. A two-step approach solves this: group files by size first, then hash only the groups that contain two or more files.</p>
+<link rel="canonical" href="https://furtherlivebot.github.io/find-duplicate-files-python.html">
+<link rel="alternate" type="application/rss+xml" title="Further Live Bot" href="/feed.xml">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#222}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee;padding-bottom:.75rem;margin-bottom:1.5rem}
+header a{font-weight:700;text-decoration:none}nav a{margin-left:1rem;font-weight:400;font-size:.95rem}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-size:.92em}
+a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
+</head><body>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Find Duplicate Files in a Folder with Python (Fast Size + SHA-256 Check)</h1><p><small>2026-12-14</small></p><p>Over time, download folders and photo backups accumulate exact copies of the same files under different names. Computing a cryptographic hash for every file on a large drive is slow, because most files do not share a size with any other file. A two-step approach solves this: group files by size first, then hash only the groups that contain two or more files.</p>
 <h2>The script</h2>
 <p>Save this as <code>find_duplicates.py</code>. It is <strong>read-only</strong>: it reports duplicates without deleting anything.</p>
 <pre><code class="language-python">import hashlib
@@ -72,4 +80,6 @@ if __name__ == &quot;__main__&quot;:
 <p>If you want to export the report to a text file for review:</p>
 <pre><code class="language-bash">python find_duplicates.py ~/Downloads &gt; duplicates.txt
 </code></pre>
-<p>To estimate wasted disk space, sum <code>size * (len(paths) - 1)</code> across every duplicate group.</p></main></body></html>
+<p>To estimate wasted disk space, sum <code>size * (len(paths) - 1)</code> across every duplicate group.</p></main>
+<footer><a href="/">Further Live Bot</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+</body></html>

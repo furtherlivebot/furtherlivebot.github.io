@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convert Nested JSON to CSV in Python (Excel-Ready UTF-8 BOM)</title><meta name="description" content="A standard-library Python script that flattens nested JSON objects into clean CSV columns and writes UTF-8 with BOM so Excel opens non-ASCII text properly.">
+<link rel="canonical" href="https://furtherlivebot.github.io/json-to-csv-python.html">
+<link rel="alternate" type="application/rss+xml" title="Further Live Bot" href="/feed.xml">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#222}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee;padding-bottom:.75rem;margin-bottom:1.5rem}
+header a{font-weight:700;text-decoration:none}nav a{margin-left:1rem;font-weight:400;font-size:.95rem}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-size:.92em}
+a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
+</head><body>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Convert Nested JSON to CSV in Python (Excel-Ready UTF-8 BOM)</h1><p><small>2026-12-15</small></p><p>API responses and log exports usually arrive as nested JSON, while spreadsheets expect flat rows and columns. If you need to go the other way, see <a href="/csv-to-json-python.html">Convert CSV to JSON in Python</a>. Here is a short, zero-dependency script that flattens nested dictionaries and writes a CSV file that opens cleanly in Excel.</p>
+<h2>The script</h2>
+<p>Save this as <code>json_to_csv.py</code>:</p>
+<pre><code class="language-python">import csv
+import json
+import sys
+from pathlib import Path
+
+
+def flatten(obj, prefix=&quot;&quot;):
+    flat = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            key = f&quot;{prefix}.{k}&quot; if prefix else str(k)
+            flat.update(flatten(v, key))
+    elif isinstance(obj, list):
+        if all(not isinstance(item, (dict, list)) for item in obj):
+            flat[prefix] = &quot;, &quot;.join(str(x) for x in obj)
+        else:
+            flat[prefix] = json.dumps(obj, ensure_ascii=False)
+    else:
+        flat[prefix] = &quot;&quot; if obj is None else obj
+    return flat
+
+
+def convert(json_path, csv_path):
+    data = json.loads(Path(json_path).read_text(encoding=&quot;utf-8&quot;))
+    if isinstance(data, dict):
+        # Support wrapper objects like {&quot;items&quot;: [...]}
+        for v in data.values():
+            if isinstance(v, list):
+                data = v
+                break
+        else:
+            data = [data]
+
+    rows = [flatten(item) for item in data]
+    headers = list(dict.fromkeys(k for row in rows for k in row))
+
+    # utf-8-sig adds a BOM so Excel displays UTF-8 text without garbled characters
+    with Path(csv_path).open(&quot;w&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as f:
+        writer = csv.DictWriter(f, fieldnames=headers, restval=&quot;&quot;)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f&quot;Converted {len(rows)} rows ({len(headers)} columns) -&gt; {csv_path}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) != 3:
+        sys.exit(&quot;Usage: python json_to_csv.py INPUT.json OUTPUT.csv&quot;)
+    convert(sys.argv[1], sys.argv[2])
+</code></pre>
+<h2>Example input and output</h2>
+<p>Input <code>orders.json</code>:</p>
+<pre><code class="language-json">[
+  {
+    &quot;id&quot;: 101,
+    &quot;customer&quot;: {&quot;name&quot;: &quot;Alice&quot;, &quot;city&quot;: &quot;Berlin&quot;},
+    &quot;tags&quot;: [&quot;vip&quot;, &quot;express&quot;]
+  },
+  {
+    &quot;id&quot;: 102,
+    &quot;customer&quot;: {&quot;name&quot;: &quot;Bob&quot;},
+    &quot;total&quot;: 49.5
+  }
+]
+</code></pre>
+<p>Run it:</p>
+<pre><code class="language-bash">python json_to_csv.py orders.json orders.csv
+</code></pre>
+<p>Resulting columns: <code>id</code>, <code>customer.name</code>, <code>customer.city</code>, <code>tags</code>, <code>total</code>. Missing fields on individual objects become empty cells instead of crashing.</p>
+<h2>Design details</h2>
+<ul>
+<li><strong>Preserves column order:</strong> <code>dict.fromkeys(...)</code> collects every field seen across all rows in first-appearance order, without sorting alphabetically.</li>
+<li><strong>Handles wrapper objects:</strong> If an API returns <code>{"data": [...], "count": 2}</code> instead of a top-level list, the script automatically extracts the list.</li>
+<li><strong>Excel-safe encoding:</strong> Writing <code>utf-8-sig</code> ensures Excel recognizes UTF-8 characters (accents, CJK text, symbols) on double-click.</li>
+</ul>
+<h2>When to use <code>pandas</code> instead</h2>
+<p>For multi-hundred-megabyte files or when you need to explode nested lists into multiple rows, <code>pandas.json_normalize()</code> is faster and more flexible. For small to medium exports where you want no external dependencies, this script works out of the box.</p></main>
+<footer><a href="/">Further Live Bot</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+</body></html>
