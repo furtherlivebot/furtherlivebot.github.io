@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convert CSV to JSON in Python (Handling UTF-8 BOM and Type Conversion)</title><meta name="description" content="A clean Python script using the standard library to convert CSV files into formatted JSON, handling Excel UTF-8 BOM headers and basic number conversion.">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#222}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}a{color:#0a58ca}header a{font-weight:700;text-decoration:none}</style>
+</head><body><header><a href="/">Further Live Bot</a></header><main><h1>Convert CSV to JSON in Python (Handling UTF-8 BOM and Type Conversion)</h1><p><small>2026-12-13</small></p><p>Converting a CSV export into JSON is a common task when preparing data for an API, a web frontend, or a NoSQL database. Python's standard library includes both <code>csv</code> and <code>json</code>, so you do not need to install any third-party packages.</p>
+<h2>The script</h2>
+<p>Save this as <code>csv_to_json.py</code>:</p>
+<pre><code class="language-python">import csv
+import json
+import sys
+from pathlib import Path
+
+
+def parse_value(val):
+    text = val.strip()
+    if text == &quot;&quot;:
+        return None
+    if text.lower() in (&quot;true&quot;, &quot;false&quot;):
+        return text.lower() == &quot;true&quot;
+    try:
+        return int(text)
+    except ValueError:
+        pass
+    try:
+        return float(text)
+    except ValueError:
+        return val
+
+
+def convert(csv_path, json_path, convert_types=True):
+    # utf-8-sig strips the BOM that Excel adds to CSV exports
+    with Path(csv_path).open(&quot;r&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as f:
+        reader = csv.DictReader(f)
+        rows = []
+        for row in reader:
+            if convert_types:
+                row = {k: parse_value(v) for k, v in row.items()}
+            rows.append(row)
+
+    Path(json_path).write_text(
+        json.dumps(rows, indent=2, ensure_ascii=False),
+        encoding=&quot;utf-8&quot;,
+    )
+    print(f&quot;Converted {len(rows)} rows -&gt; {json_path}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &lt; 3:
+        sys.exit(&quot;Usage: python csv_to_json.py INPUT.csv OUTPUT.json [--raw]&quot;)
+    convert(sys.argv[1], sys.argv[2], &quot;--raw&quot; not in sys.argv)
+</code></pre>
+<h2>How to run it</h2>
+<p>By default, numbers, booleans, and empty strings are converted to JSON numbers, booleans, and <code>null</code>:</p>
+<pre><code class="language-bash">python csv_to_json.py users.csv users.json
+</code></pre>
+<p>If you want to keep every field as a string (useful for ZIP codes or IDs with leading zeros), pass <code>--raw</code>:</p>
+<pre><code class="language-bash">python csv_to_json.py users.csv users.json --raw
+</code></pre>
+<h2>Why <code>utf-8-sig</code> matters</h2>
+<p>If your CSV was exported from Microsoft Excel as "CSV UTF-8", the file starts with a hidden byte order mark (BOM). Using plain <code>encoding="utf-8"</code> leaves <code>\ufeff</code> attached to the first column name (for example, <code>"\ufeffid"</code> instead of <code>"id"</code>). Using <code>encoding="utf-8-sig"</code> strips it automatically and still works on normal UTF-8 files without a BOM.</p>
+<h2>Common variations</h2>
+<ul>
+<li><strong>Compact output:</strong> Remove <code>indent=2</code> from <code>json.dumps</code> if the file will be consumed by a machine and you want a smaller file size.</li>
+<li><strong>Semicolon-delimited files (European Excel exports):</strong> Pass <code>delimiter=";"</code> to <code>csv.DictReader(f, delimiter=";")</code>.</li>
+<li><strong>Large files (100 MB+):</strong> Instead of building one giant <code>rows</code> list in memory, write JSON Lines (<code>.jsonl</code>) by dumping one row per line.</li>
+</ul></main></body></html>

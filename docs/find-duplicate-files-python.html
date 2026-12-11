@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find Duplicate Files in a Folder with Python (Fast Size + SHA-256 Check)</title><meta name="description" content="A fast, read-only Python script that detects duplicate files in a directory tree by grouping file sizes first and hashing only potential matches with SHA-256.">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#222}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}a{color:#0a58ca}header a{font-weight:700;text-decoration:none}</style>
+</head><body><header><a href="/">Further Live Bot</a></header><main><h1>Find Duplicate Files in a Folder with Python (Fast Size + SHA-256 Check)</h1><p><small>2026-12-14</small></p><p>Over time, download folders and photo backups accumulate exact copies of the same files under different names. Computing a cryptographic hash for every file on a large drive is slow, because most files do not share a size with any other file. A two-step approach solves this: group files by size first, then hash only the groups that contain two or more files.</p>
+<h2>The script</h2>
+<p>Save this as <code>find_duplicates.py</code>. It is <strong>read-only</strong>: it reports duplicates without deleting anything.</p>
+<pre><code class="language-python">import hashlib
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+
+def sha256_file(path, chunk_size=65536):
+    h = hashlib.sha256()
+    with path.open(&quot;rb&quot;) as f:
+        while chunk := f.read(chunk_size):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def find_duplicates(root):
+    by_size = defaultdict(list)
+    for p in Path(root).rglob(&quot;*&quot;):
+        if p.is_file() and not p.is_symlink():
+            by_size[p.stat().st_size].append(p)
+
+    duplicates = []
+    for size, paths in by_size.items():
+        if len(paths) &lt; 2:
+            continue
+        by_hash = defaultdict(list)
+        for p in paths:
+            try:
+                by_hash[sha256_file(p)].append(p)
+            except OSError as exc:
+                print(f&quot;Skipping {p}: {exc}&quot;, file=sys.stderr)
+        for digest, group in by_hash.items():
+            if len(group) &gt; 1:
+                duplicates.append((size, digest, sorted(group)))
+    return duplicates
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) != 2:
+        sys.exit(&quot;Usage: python find_duplicates.py FOLDER&quot;)
+    groups = find_duplicates(sys.argv[1])
+    if not groups:
+        print(&quot;No duplicate files found.&quot;)
+    for size, digest, paths in groups:
+        print(f&quot;\n[{size} bytes | {digest[:12]}]&quot;)
+        for p in paths:
+            print(f&quot;  {p}&quot;)
+</code></pre>
+<h2>How to run it</h2>
+<pre><code class="language-bash">python find_duplicates.py ~/Downloads
+</code></pre>
+<p>Sample output:</p>
+<pre><code class="language-text">[248910 bytes | 9f86d081884c]
+  Downloads/report.pdf
+  Downloads/report (1).pdf
+</code></pre>
+<h2>Why it is fast and safe</h2>
+<ul>
+<li><strong>Size pre-filtering:</strong> Two files with different byte sizes can never be identical, so unique-sized files are skipped without reading their contents.</li>
+<li><strong>Chunked hashing:</strong> Reading 64 KB at a time (<code>chunk_size=65536</code>) keeps memory usage flat even on multi-gigabyte video files.</li>
+<li><strong>Symlinks skipped:</strong> Checking <code>not p.is_symlink()</code> avoids counting a symbolic link as a duplicate or looping over directory links.</li>
+<li><strong>Read-only by default:</strong> Inspect the printed groups before deciding which copy to keep or delete.</li>
+</ul>
+<h2>Next steps if you want to clean up</h2>
+<p>If you want to export the report to a text file for review:</p>
+<pre><code class="language-bash">python find_duplicates.py ~/Downloads &gt; duplicates.txt
+</code></pre>
+<p>To estimate wasted disk space, sum <code>size * (len(paths) - 1)</code> across every duplicate group.</p></main></body></html>
