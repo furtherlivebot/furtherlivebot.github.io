@@ -29,10 +29,258 @@ pre{{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}}code{{font
 a{{color:#0a58ca}}ul.posts{{list-style:none;padding:0}}ul.posts li{{margin-bottom:1.25rem}}
 footer{{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}}</style>
 </head><body>
-<header><a href="/">{site}</a><nav><a href="/">Posts</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<header><a href="/">{site}</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
 <main>{body}</main>
-<footer><a href="/">{site}</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+<footer><a href="/">{site}</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>"""
+
+TOOL_HTML = r"""<h1>Free Browser CSV &harr; JSON Converter</h1>
+<p><strong>All conversion runs locally in your browser. Your data never leaves your device.</strong></p>
+<p>Paste CSV or JSON below, or drop a <code>.csv</code> / <code>.json</code> file. Handles quoted commas, nested JSON objects, and Excel-safe UTF-8 BOM output.</p>
+<style>
+.tbox{width:100%;box-sizing:border-box;min-height:170px;font:13.5px/1.5 ui-monospace,Consolas,monospace;padding:.75rem;border:1px solid #ccc;border-radius:6px}
+.tbar{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0;align-items:center}
+.tbar button{padding:.45rem .85rem;border:1px solid #0a58ca;background:#0a58ca;color:#fff;border-radius:5px;cursor:pointer;font-size:.92rem}
+.tbar button.sec{background:#fff;color:#0a58ca}
+.tbar label{font-size:.9rem;margin-left:.25rem}
+.tdrop{border:2px dashed #bbb;border-radius:6px;padding:.6rem .9rem;margin-bottom:.75rem;font-size:.9rem;color:#555;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.tdrop.over{border-color:#0a58ca;background:#f0f6ff}
+.terr{color:#b02a37;background:#f8d7da;border:1px solid #f1aeb5;padding:.5rem .75rem;border-radius:5px;margin:.5rem 0;display:none;font-size:.92rem}
+.tok{color:#0f5132;font-size:.9rem;margin-left:.25rem}
+</style>
+<div class="tdrop" id="dropZone">
+  <span>Drop a <code>.csv</code> or <code>.json</code> file here, or choose a file:</span>
+  <input type="file" id="fileInput" accept=".csv,.json,.txt,text/csv,application/json">
+</div>
+<textarea id="inputBox" class="tbox" placeholder="Paste CSV or JSON here..."></textarea>
+<div class="tbar">
+  <button type="button" id="btnCsvToJson">CSV &rarr; JSON</button>
+  <button type="button" id="btnJsonToCsv">JSON &rarr; CSV</button>
+  <button type="button" id="btnSample" class="sec">Load sample</button>
+  <button type="button" id="btnClear" class="sec">Clear</button>
+  <label><input type="checkbox" id="chkTypes" checked> Convert numbers/booleans</label>
+</div>
+<div id="errBox" class="terr" role="alert"></div>
+<textarea id="outputBox" class="tbox" readonly placeholder="Converted output will appear here..."></textarea>
+<div class="tbar">
+  <button type="button" id="btnCopy" class="sec">Copy output</button>
+  <button type="button" id="btnDownload" class="sec">Download file</button>
+  <span id="statusMsg" class="tok"></span>
+</div>
+<p>Prefer automating this in Python? Read <a href="/csv-to-json-python.html">Convert CSV to JSON in Python</a> or <a href="/json-to-csv-python.html">Convert Nested JSON to CSV in Python</a>.</p>
+<script>
+(() => {
+  const inEl = document.getElementById("inputBox");
+  const outEl = document.getElementById("outputBox");
+  const errEl = document.getElementById("errBox");
+  const statusEl = document.getElementById("statusMsg");
+  const chkTypes = document.getElementById("chkTypes");
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  let lastMode = "json";
+
+  const stripBom = (s) => (s.charCodeAt(0) === 0xFEFF ? s.slice(1) : s);
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.style.display = "block";
+    statusEl.textContent = "";
+  }
+  function clearError() {
+    errEl.textContent = "";
+    errEl.style.display = "none";
+  }
+
+  function parseCsvRows(text) {
+    const src = stripBom(text);
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = "";
+      } else if (ch === '\r') {
+        if (src[i + 1] === '\n') i++;
+        row.push(field); rows.push(row);
+        row = []; field = "";
+      } else if (ch === '\n') {
+        row.push(field); rows.push(row);
+        row = []; field = "";
+      } else {
+        field += ch;
+      }
+    }
+    if (inQuotes) throw new Error("Unclosed quote in CSV input.");
+    if (field !== "" || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+    while (rows.length && rows[rows.length - 1].every((c) => c === "")) rows.pop();
+    return rows;
+  }
+
+  function parseValue(raw) {
+    const t = raw.trim();
+    if (t === "") return null;
+    if (t.toLowerCase() === "true") return true;
+    if (t.toLowerCase() === "false") return false;
+    if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(t)) {
+      const n = Number(t);
+      if (Number.isSafeInteger(n) || t.includes(".")) return n;
+    }
+    return raw;
+  }
+
+  function csvToJson() {
+    clearError();
+    const text = inEl.value;
+    if (!text.trim()) return showError("Please paste CSV text or load a file first.");
+    const rows = parseCsvRows(text);
+    if (rows.length < 1) return showError("CSV input is empty.");
+    const headers = rows[0].map((h) => h.trim());
+    if (headers.every((h) => h === "")) return showError("CSV header row is empty.");
+    const convertTypes = chkTypes.checked;
+    const out = rows.slice(1).map((r) => {
+      const obj = {};
+      headers.forEach((h, idx) => {
+        const key = h || ("col_" + (idx + 1));
+        const val = idx < r.length ? r[idx] : "";
+        obj[key] = convertTypes ? parseValue(val) : val;
+      });
+      return obj;
+    });
+    outEl.value = JSON.stringify(out, null, 2);
+    lastMode = "json";
+    statusEl.textContent = "Converted " + out.length + " row(s) to JSON.";
+  }
+
+  function flatten(obj, prefix, out) {
+    if (obj !== null && typeof obj === "object" && !Array.isArray(obj)) {
+      const keys = Object.keys(obj);
+      if (keys.length === 0 && prefix) { out[prefix] = ""; return; }
+      for (const k of keys) {
+        const next = prefix ? prefix + "." + k : k;
+        flatten(obj[k], next, out);
+      }
+    } else if (Array.isArray(obj)) {
+      const simple = obj.every((x) => x === null || typeof x !== "object");
+      out[prefix] = simple ? obj.map((x) => (x == null ? "" : String(x))).join(", ") : JSON.stringify(obj);
+    } else {
+      out[prefix] = obj == null ? "" : obj;
+    }
+  }
+
+  function csvCell(v) {
+    const s = String(v == null ? "" : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function jsonToCsv() {
+    clearError();
+    const raw = stripBom(inEl.value).trim();
+    if (!raw) return showError("Please paste JSON text or load a file first.");
+    let data = JSON.parse(raw);
+    if (!Array.isArray(data)) {
+      if (data && typeof data === "object") {
+        const arrVal = Object.values(data).find((v) => Array.isArray(v));
+        data = arrVal || [data];
+      } else {
+        throw new Error("JSON root must be an array or an object.");
+      }
+    }
+    if (data.length === 0) return showError("JSON array is empty.");
+    const rows = data.map((item) => {
+      const flat = {};
+      if (item && typeof item === "object") flatten(item, "", flat);
+      else flat.value = item == null ? "" : item;
+      return flat;
+    });
+    const headers = [];
+    const seen = new Set();
+    for (const r of rows) {
+      for (const k of Object.keys(r)) {
+        if (!seen.has(k)) { seen.add(k); headers.push(k); }
+      }
+    }
+    const lines = [headers.map(csvCell).join(",")];
+    for (const r of rows) {
+      lines.push(headers.map((h) => csvCell(Object.prototype.hasOwnProperty.call(r, h) ? r[h] : "")).join(","));
+    }
+    outEl.value = lines.join("\r\n");
+    lastMode = "csv";
+    statusEl.textContent = "Converted " + rows.length + " item(s) to CSV (" + headers.length + " columns).";
+  }
+
+  document.getElementById("btnCsvToJson").addEventListener("click", () => {
+    try { csvToJson(); } catch (e) { showError("CSV parse error: " + e.message); }
+  });
+  document.getElementById("btnJsonToCsv").addEventListener("click", () => {
+    try { jsonToCsv(); } catch (e) { showError("JSON parse error: " + e.message); }
+  });
+  document.getElementById("btnSample").addEventListener("click", () => {
+    clearError();
+    inEl.value = 'id,name,city,active\n101,"Alice, M.",Berlin,true\n102,Bob,Tokyo,false';
+    statusEl.textContent = "Sample CSV loaded.";
+  });
+  document.getElementById("btnClear").addEventListener("click", () => {
+    clearError(); inEl.value = ""; outEl.value = ""; statusEl.textContent = "";
+  });
+  document.getElementById("btnCopy").addEventListener("click", async () => {
+    if (!outEl.value) return showError("Nothing to copy yet.");
+    try {
+      await navigator.clipboard.writeText(outEl.value);
+      statusEl.textContent = "Copied to clipboard.";
+    } catch {
+      outEl.select();
+      document.execCommand("copy");
+      statusEl.textContent = "Copied to clipboard.";
+    }
+  });
+  document.getElementById("btnDownload").addEventListener("click", () => {
+    if (!outEl.value) return showError("Nothing to download yet.");
+    const isCsv = lastMode === "csv";
+    const content = isCsv ? "\uFEFF" + outEl.value : outEl.value;
+    const blob = new Blob([content], { type: isCsv ? "text/csv;charset=utf-8" : "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = isCsv ? "converted.csv" : "converted.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  function loadFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      clearError();
+      inEl.value = String(reader.result || "");
+      statusEl.textContent = "Loaded " + file.name + ".";
+    };
+    reader.onerror = () => showError("Could not read file.");
+    reader.readAsText(file, "utf-8");
+  }
+  fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("over"); });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("over"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("over");
+    loadFile(e.dataTransfer.files[0]);
+  });
+})();
+</script>"""
 
 
 def parse(path):
@@ -68,6 +316,10 @@ def main():
     render_page("index.html", SITE, "Practical Python, automation, and data-wrangling tutorials.",
                 f"<h1>Latest posts</h1><ul class=\"posts\">{items}</ul>")
 
+    render_page("csv-json-tool.html", f"Free Browser CSV ↔ JSON Converter — {SITE}",
+                "Convert CSV to JSON and nested JSON to Excel-ready UTF-8 BOM CSV locally in your browser. Zero uploads.",
+                TOOL_HTML)
+
     render_page("about.html", f"About — {SITE}", "About Further Live Bot tutorials and scripts.",
                 "<h1>About</h1><p><strong>Further Live Bot</strong> publishes short, copy-paste Python and automation guides focused on everyday file, spreadsheet, and data tasks.</p>"
                 "<p>Every script is kept minimal so you can read, verify, and adapt it without heavy frameworks. Source repository: <a href=\"https://github.com/furtherlivebot/furtherlivebot.github.io\">GitHub</a>.</p>")
@@ -82,6 +334,7 @@ def main():
 
     urls = [
         f"<url><loc>{BASE_URL}/</loc></url>",
+        f"<url><loc>{BASE_URL}/csv-json-tool.html</loc></url>",
         f"<url><loc>{BASE_URL}/about.html</loc></url>",
         f"<url><loc>{BASE_URL}/privacy.html</loc></url>",
     ] + [

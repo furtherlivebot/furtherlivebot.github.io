@@ -1,5 +1,5 @@
 title: Find Duplicate Files in a Folder with Python (Fast Size + SHA-256 Check)
-date: 2026-12-14
+date: 2026-12-11
 description: A fast, read-only Python script that detects duplicate files in a directory tree by grouping file sizes first and hashing only potential matches with SHA-256.
 ---
 Over time, download folders and photo backups accumulate exact copies of the same files under different names. Computing a cryptographic hash for every file on a large drive is slow, because most files do not share a size with any other file. A two-step approach solves this: group files by size first, then hash only the groups that contain two or more files.

@@ -10,8 +10,8 @@ pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-si
 a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
 </head><body>
-<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
-<main><h1>Extract All Links from a Web Page with Python (requests + BeautifulSoup)</h1><p><small>2026-12-12</small></p><p>Need a list of all links on a page, for example to check for broken ones or to collect resources? Python can do it in a few lines.</p>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Extract All Links from a Web Page with Python (requests + BeautifulSoup)</h1><p><small>2026-12-11</small></p><p>Need a list of all links on a page, for example to check for broken ones or to collect resources? Python can do it in a few lines.</p>
 <h2>Install</h2>
 <pre><code class="language-bash">pip install requests beautifulsoup4
 </code></pre>
@@ -55,5 +55,5 @@ external = [l for l in links if urlparse(l).netloc != host]
 </code></pre>
 <h2>Be polite</h2>
 <p>Check the site's <code>robots.txt</code> and terms of service before scraping, and do not send requests too fast. For pages that load content with JavaScript, this approach will miss links; you would need a browser automation tool instead.</p></main>
-<footer><a href="/">Further Live Bot</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+<footer><a href="/">Further Live Bot</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>

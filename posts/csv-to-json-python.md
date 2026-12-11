@@ -1,7 +1,9 @@
 title: Convert CSV to JSON in Python (Handling UTF-8 BOM and Type Conversion)
-date: 2026-12-13
+date: 2026-12-11
 description: A clean Python script using the standard library to convert CSV files into formatted JSON, handling Excel UTF-8 BOM headers and basic number conversion.
 ---
+*Need a quick conversion without running Python? Try our [free browser CSV ↔ JSON converter](/csv-json-tool.html) — it runs 100% locally in your browser.*
+
 Converting a CSV export into JSON is a common task when preparing data for an API, a web frontend, or a NoSQL database. Python's standard library includes both `csv` and `json`, so you do not need to install any third-party packages.
 
 ## The script

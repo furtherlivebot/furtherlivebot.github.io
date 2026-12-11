@@ -1,5 +1,5 @@
 title: Extract All Links from a Web Page with Python (requests + BeautifulSoup)
-date: 2026-12-12
+date: 2026-12-11
 description: Learn how to pull every link from a web page in about ten lines of Python, and how to filter and de-duplicate them.
 ---
 Need a list of all links on a page, for example to check for broken ones or to collect resources? Python can do it in a few lines.

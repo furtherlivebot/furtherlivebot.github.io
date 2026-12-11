@@ -1,7 +1,9 @@
 title: Convert Nested JSON to CSV in Python (Excel-Ready UTF-8 BOM)
-date: 2026-12-15
+date: 2026-12-11
 description: A standard-library Python script that flattens nested JSON objects into clean CSV columns and writes UTF-8 with BOM so Excel opens non-ASCII text properly.
 ---
+*Want an instant conversion in your browser? Use our [free local CSV ↔ JSON tool](/csv-json-tool.html) — nothing is uploaded.*
+
 API responses and log exports usually arrive as nested JSON, while spreadsheets expect flat rows and columns. If you need to go the other way, see [Convert CSV to JSON in Python](/csv-to-json-python.html). Here is a short, zero-dependency script that flattens nested dictionaries and writes a CSV file that opens cleanly in Excel.
 
 ## The script
