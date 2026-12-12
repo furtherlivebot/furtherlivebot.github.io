@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split a Large CSV into Smaller Files with Python (Keeps the Header)</title><meta name="description" content="A standard-library Python script that splits a huge CSV into chunks of N rows, repeating the header in every file, without loading the whole file into memory.">
+<link rel="canonical" href="https://furtherlivebot.github.io/split-large-csv-python.html">
+<link rel="alternate" type="application/rss+xml" title="Further Live Bot" href="/feed.xml">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#222}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee;padding-bottom:.75rem;margin-bottom:1.5rem}
+header a{font-weight:700;text-decoration:none}nav a{margin-left:1rem;font-weight:400;font-size:.95rem}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-size:.92em}
+a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
+</head><body>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Split a Large CSV into Smaller Files with Python (Keeps the Header)</h1><p><small>2026-12-12</small></p><p>Excel stops at 1,048,576 rows, and many upload forms and tools reject files above a certain size. If you have a CSV that is too big, you can split it into smaller files. This script uses only the standard library and reads the file one row at a time, so it works even on files larger than your RAM.</p>
+<h2>The script</h2>
+<p>Save as <code>split_csv.py</code>:</p>
+<pre><code class="language-python">import csv
+import sys
+from pathlib import Path
+
+
+def split_csv(path, rows_per_file, out_dir=None):
+    path = Path(path)
+    out_dir = Path(out_dir) if out_dir else path.parent / f&quot;{path.stem}_parts&quot;
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # utf-8-sig removes the BOM that Excel adds; output is written the same way
+    with path.open(&quot;r&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as src:
+        reader = csv.reader(src)
+        header = next(reader, None)
+        if header is None:
+            sys.exit(&quot;The file is empty.&quot;)
+
+        part, rows, writer, out = 0, 0, None, None
+        total = 0
+        for row in reader:
+            if writer is None or rows &gt;= rows_per_file:
+                if out:
+                    out.close()
+                part += 1
+                rows = 0
+                target = out_dir / f&quot;{path.stem}_part{part:03d}.csv&quot;
+                out = target.open(&quot;w&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;)
+                writer = csv.writer(out)
+                writer.writerow(header)
+            writer.writerow(row)
+            rows += 1
+            total += 1
+        if out:
+            out.close()
+    print(f&quot;Split {total} rows into {part} file(s) in {out_dir}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &lt; 3:
+        sys.exit(&quot;Usage: python split_csv.py INPUT.csv ROWS_PER_FILE [OUTPUT_FOLDER]&quot;)
+    split_csv(sys.argv[1], int(sys.argv[2]), *sys.argv[3:4])
+</code></pre>
+<h2>Usage</h2>
+<p>Split <code>sales.csv</code> into files of 100,000 rows each:</p>
+<pre><code class="language-bash">python split_csv.py sales.csv 100000
+</code></pre>
+<p>The pieces are saved in a new folder next to the original, named <code>sales_parts</code>, as <code>sales_part001.csv</code>, <code>sales_part002.csv</code>, and so on. Every piece starts with the same header row, so each one opens correctly on its own.</p>
+<h2>Why this approach</h2>
+<ul>
+<li><strong>Constant memory.</strong> The script processes one row at a time instead of loading everything, unlike <code>pd.read_csv</code> on the whole file.</li>
+<li><strong>Correct quoting.</strong> It uses the <code>csv</code> module, so fields that contain commas or line breaks inside quotes are not cut in half. Splitting with a plain "every N lines" tool can break such rows.</li>
+<li><strong>Original untouched.</strong> Output goes to a separate folder.</li>
+</ul>
+<h2>Tips</h2>
+<ul>
+<li>Other delimiters: pass <code>delimiter=";"</code> to both <code>csv.reader</code> and <code>csv.writer</code> for semicolon-separated files.</li>
+<li>To join the pieces again later, see <a href="/merge-excel-files-python.html">Merge multiple Excel files with Python</a> for the same idea with spreadsheets.</li>
+<li>With pandas you can do the same using <code>pd.read_csv(path, chunksize=N)</code>, which is shorter if you already use pandas.</li>
+</ul></main>
+<footer><a href="/">Further Live Bot</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+</body></html>
