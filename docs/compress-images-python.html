@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batch Resize and Compress Images with Python (Pillow, Safe Output Folder)</title><meta name="description" content="A short Pillow script that shrinks every JPEG and PNG in a folder to a maximum size and saves compressed copies to a separate folder, leaving your originals untouched.">
+<link rel="canonical" href="https://furtherlivebot.github.io/compress-images-python.html">
+<link rel="alternate" type="application/rss+xml" title="Further Live Bot" href="/feed.xml">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#222}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee;padding-bottom:.75rem;margin-bottom:1.5rem}
+header a{font-weight:700;text-decoration:none}nav a{margin-left:1rem;font-weight:400;font-size:.95rem}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-size:.92em}
+a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
+</head><body>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Batch Resize and Compress Images with Python (Pillow, Safe Output Folder)</h1><p><small>2026-12-12</small></p><p>Photos straight from a phone are often 4–10 MB each, which is far too large for email, forms, or a website. This script shrinks every image in a folder and saves the results to a <strong>separate output folder</strong>, so your originals are never modified.</p>
+<h2>Install</h2>
+<pre><code class="language-bash">pip install pillow
+</code></pre>
+<h2>The script</h2>
+<p>Save as <code>compress_images.py</code>:</p>
+<pre><code class="language-python">import sys
+from pathlib import Path
+from PIL import Image, ImageOps
+
+EXTS = {&quot;.jpg&quot;, &quot;.jpeg&quot;, &quot;.png&quot;}
+
+
+def compress(src_dir, out_dir, max_side=1600, quality=82):
+    src_dir, out_dir = Path(src_dir), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    before = after = count = 0
+    for f in sorted(src_dir.iterdir()):
+        if f.suffix.lower() not in EXTS or not f.is_file():
+            continue
+        with Image.open(f) as img:
+            img = ImageOps.exif_transpose(img)  # respect phone rotation
+            img.thumbnail((max_side, max_side))  # keeps aspect ratio, never upscales
+            target = out_dir / f.name
+            if f.suffix.lower() == &quot;.png&quot;:
+                img.save(target, optimize=True)
+            else:
+                img.convert(&quot;RGB&quot;).save(target, quality=quality, optimize=True)
+        before += f.stat().st_size
+        after += target.stat().st_size
+        count += 1
+        print(f&quot;{f.name}: {f.stat().st_size // 1024} KB -&gt; {target.stat().st_size // 1024} KB&quot;)
+    if count:
+        print(f&quot;Done: {count} files, {before // 1024} KB -&gt; {after // 1024} KB&quot;)
+    else:
+        print(&quot;No JPEG/PNG files found.&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &lt; 3:
+        sys.exit(&quot;Usage: python compress_images.py INPUT_FOLDER OUTPUT_FOLDER [MAX_SIDE] [QUALITY]&quot;)
+    args = [int(a) for a in sys.argv[3:]]
+    compress(sys.argv[1], sys.argv[2], *args)
+</code></pre>
+<h2>Usage</h2>
+<pre><code class="language-bash">python compress_images.py photos photos_small
+</code></pre>
+<p>Optional arguments set the longest side in pixels and the JPEG quality:</p>
+<pre><code class="language-bash">python compress_images.py photos photos_small 1200 75
+</code></pre>
+<h2>How it works</h2>
+<ul>
+<li><code>ImageOps.exif_transpose</code> applies the rotation stored in the photo, so images do not come out sideways.</li>
+<li><code>thumbnail</code> shrinks the image so its longest side is at most <code>max_side</code>, keeping the aspect ratio. It never enlarges small images.</li>
+<li>JPEGs are re-saved with the chosen <code>quality</code> (75–85 is a good balance between size and sharpness).</li>
+<li>PNGs are saved with <code>optimize=True</code>, which is lossless.</li>
+<li>Output goes to a different folder, and files are never overwritten in place.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Re-saving a JPEG removes its EXIF metadata (such as GPS location) unless you pass <code>exif=</code> to <code>save</code>. That is often what you want before sharing photos online.</li>
+<li>Transparent PNGs keep their transparency because they are not converted to RGB.</li>
+<li>For very large batches, you can speed things up with <code>concurrent.futures.ProcessPoolExecutor</code>.</li>
+</ul></main>
+<footer><a href="/">Further Live Bot</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+</body></html>
