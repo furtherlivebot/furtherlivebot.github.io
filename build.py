@@ -16,6 +16,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 SITE = "Further Live Bot"
 BASE_URL = "https://furtherlivebot.github.io"
+INDEXNOW_KEY = "f625cb874ff94fc2ed0f77bba461f2fe"  # IndexNow 公开密钥文件，非机密
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -437,6 +438,7 @@ def main():
                 "<p>GitHub Pages may record standard server access logs (such as IP address and user agent) for security and reliability. If third-party advertising services are added in the future, this page will be updated before activation.</p>")
 
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     (OUT / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n", encoding="utf-8")
 
