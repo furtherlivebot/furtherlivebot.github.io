@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Common JSON Syntax Errors and How to Fix Them (Trailing Commas, Quotes and More)</title><meta name="description" content="The six JSON mistakes that cause most parse errors, with before-and-after examples, plus a short Python snippet that reports the exact line and column of the problem.">
+<link rel="canonical" href="https://furtherlivebot.github.io/common-json-errors-fix.html">
+<link rel="alternate" type="application/rss+xml" title="Further Live Bot" href="/feed.xml">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#222}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee;padding-bottom:.75rem;margin-bottom:1.5rem}
+header a{font-weight:700;text-decoration:none}nav a{margin-left:1rem;font-weight:400;font-size:.95rem}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-size:.92em}
+a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
+</head><body>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/tools.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Common JSON Syntax Errors and How to Fix Them (Trailing Commas, Quotes and More)</h1><p><small>2026-12-13</small></p><p>You paste JSON into a program and get <code>Unexpected token</code> or <code>Expecting property name enclosed in double quotes</code>. JSON is a strict format, much stricter than JavaScript object syntax. Here are the six mistakes behind most parse errors.</p>
+<p>To find the exact spot quickly, paste your text into the <a href="/json-formatter.html">JSON Formatter &amp; Validator</a>. It runs in your browser and shows the line and column of the first error.</p>
+<h2>1. Trailing comma</h2>
+<p>Not allowed after the last item.</p>
+<pre><code class="language-text">{&quot;a&quot;: 1, &quot;b&quot;: 2,}      &lt;- wrong
+{&quot;a&quot;: 1, &quot;b&quot;: 2}       &lt;- correct
+</code></pre>
+<h2>2. Single quotes</h2>
+<p>Keys and strings must use double quotes.</p>
+<pre><code class="language-text">{'name': 'Ann'}        &lt;- wrong
+{&quot;name&quot;: &quot;Ann&quot;}        &lt;- correct
+</code></pre>
+<h2>3. Unquoted keys</h2>
+<pre><code class="language-text">{name: &quot;Ann&quot;}          &lt;- wrong (valid JavaScript, invalid JSON)
+{&quot;name&quot;: &quot;Ann&quot;}        &lt;- correct
+</code></pre>
+<h2>4. Comments</h2>
+<p>JSON has no comments. Remove <code>// ...</code> and <code>/* ... */</code>, or keep notes in a separate field such as <code>"_note"</code>.</p>
+<h2>5. Missing or extra commas and brackets</h2>
+<pre><code class="language-text">{&quot;a&quot;: 1 &quot;b&quot;: 2}        &lt;- missing comma between items
+[1, 2, 3               &lt;- missing closing bracket
+</code></pre>
+<p>An editor that highlights matching brackets helps here.</p>
+<h2>6. Python-style values</h2>
+<p><code>True</code>, <code>False</code>, <code>None</code>, <code>NaN</code> and <code>Infinity</code> are not valid JSON. Use <code>true</code>, <code>false</code> and <code>null</code>. If you print a Python dict and paste it as JSON, you will hit this and the single-quote problem together. Use <code>json.dumps(data)</code> to produce correct JSON instead.</p>
+<h2>Find the exact position in Python</h2>
+<p>The standard library tells you where parsing failed:</p>
+<pre><code class="language-python">import json
+import sys
+
+
+def check(text):
+    try:
+        json.loads(text)
+        print(&quot;Valid JSON&quot;)
+    except json.JSONDecodeError as e:
+        print(f&quot;Invalid JSON: {e.msg} at line {e.lineno}, column {e.colno}&quot;)
+        line = text.splitlines()[e.lineno - 1]
+        print(line)
+        print(&quot; &quot; * (e.colno - 1) + &quot;^&quot;)
+        return False
+    return True
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) != 2:
+        sys.exit(&quot;Usage: python check_json.py FILE.json&quot;)
+    with open(sys.argv[1], encoding=&quot;utf-8-sig&quot;) as f:
+        sys.exit(0 if check(f.read()) else 1)
+</code></pre>
+<p>Run it:</p>
+<pre><code class="language-bash">python check_json.py data.json
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-text">Invalid JSON: Expecting property name enclosed in double quotes at line 3, column 1
+}
+^
+</code></pre>
+<p>The caret points at the place where the parser gave up. The real mistake is often just before it, for example the trailing comma on the previous line.</p>
+<h2>A quick checklist</h2>
+<ol>
+<li>Are all keys and strings in double quotes?</li>
+<li>Is there a comma between every pair of items, and none after the last one?</li>
+<li>Do all <code>{</code> and <code>[</code> have a matching <code>}</code> and <code>]</code>?</li>
+<li>Are there any comments or Python-style values?</li>
+<li>Does the file start with a stray character? Use <code>utf-8-sig</code> to skip a BOM.</li>
+</ol></main>
+<footer><a href="/">Further Live Bot</a> · <a href="/tools.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+</body></html>
