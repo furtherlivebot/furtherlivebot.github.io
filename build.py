@@ -29,9 +29,9 @@ pre{{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}}code{{font
 a{{color:#0a58ca}}ul.posts{{list-style:none;padding:0}}ul.posts li{{margin-bottom:1.25rem}}
 footer{{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}}</style>
 </head><body>
-<header><a href="/">{site}</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<header><a href="/">{site}</a><nav><a href="/">Posts</a><a href="/tools.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
 <main>{body}</main>
-<footer><a href="/">{site}</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+<footer><a href="/">{site}</a> · <a href="/tools.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>"""
 
 TOOL_HTML = r"""<h1>Free Browser CSV &harr; JSON Converter</h1>
@@ -283,6 +283,109 @@ TOOL_HTML = r"""<h1>Free Browser CSV &harr; JSON Converter</h1>
 </script>"""
 
 
+JSON_TOOL_HTML = r"""<h1>Free JSON Formatter &amp; Validator</h1>
+<p><strong>Runs 100% in your browser. Your JSON is never uploaded.</strong></p>
+<p>Paste JSON to pretty-print, minify, sort keys, or find out exactly where a syntax error is.</p>
+<style>
+.jbox{width:100%;box-sizing:border-box;min-height:200px;font:13.5px/1.5 ui-monospace,Consolas,monospace;padding:.75rem;border:1px solid #ccc;border-radius:6px}
+.jbar{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0;align-items:center}
+.jbar button{padding:.45rem .85rem;border:1px solid #0a58ca;background:#0a58ca;color:#fff;border-radius:5px;cursor:pointer;font-size:.92rem}
+.jbar button.sec{background:#fff;color:#0a58ca}
+.jmsg{padding:.5rem .75rem;border-radius:5px;margin:.5rem 0;font-size:.92rem;display:none}
+.jmsg.err{display:block;color:#b02a37;background:#f8d7da;border:1px solid #f1aeb5}
+.jmsg.ok{display:block;color:#0f5132;background:#d1e7dd;border:1px solid #a3cfbb}
+</style>
+<textarea id="jin" class="jbox" placeholder='{"paste": "your JSON here"}' spellcheck="false"></textarea>
+<div class="jbar">
+  <button type="button" id="jFormat">Format</button>
+  <button type="button" id="jMinify">Minify</button>
+  <button type="button" id="jValidate" class="sec">Validate only</button>
+  <label>Indent <select id="jIndent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select></label>
+  <label><input type="checkbox" id="jSort"> Sort keys</label>
+</div>
+<div id="jmsg" class="jmsg" role="status"></div>
+<textarea id="jout" class="jbox" readonly placeholder="Result appears here..." spellcheck="false"></textarea>
+<div class="jbar">
+  <button type="button" id="jCopy" class="sec">Copy result</button>
+  <button type="button" id="jClear" class="sec">Clear</button>
+</div>
+<p>Working with spreadsheets instead? Use the <a href="/csv-json-tool.html">CSV &harr; JSON converter</a>, or read <a href="/json-to-csv-python.html">Convert Nested JSON to CSV in Python</a>.</p>
+<script>
+// CORE-START
+function sortKeysDeep(v) {
+  if (Array.isArray(v)) return v.map(sortKeysDeep);
+  if (v !== null && typeof v === "object") {
+    const out = {};
+    for (const k of Object.keys(v).sort()) out[k] = sortKeysDeep(v[k]);
+    return out;
+  }
+  return v;
+}
+function locate(text, pos) {
+  const before = text.slice(0, pos);
+  const line = before.split("\n").length;
+  const col = pos - before.lastIndexOf("\n");
+  return { line, col };
+}
+function processJson(text, mode, indent, sortKeys) {
+  const src = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+  if (!src.trim()) return { ok: false, error: "Please paste some JSON first." };
+  let data;
+  try {
+    data = JSON.parse(src);
+  } catch (e) {
+    let msg = String(e.message || e);
+    const m = /position (\d+)/.exec(msg);
+    if (m) {
+      const p = locate(src, Number(m[1]));
+      msg += " (line " + p.line + ", column " + p.col + ")";
+    }
+    return { ok: false, error: msg };
+  }
+  if (sortKeys) data = sortKeysDeep(data);
+  if (mode === "validate") return { ok: true, output: "", note: "Valid JSON." };
+  if (mode === "minify") return { ok: true, output: JSON.stringify(data), note: "Minified." };
+  const space = indent === "tab" ? "\t" : Number(indent) || 2;
+  return { ok: true, output: JSON.stringify(data, null, space), note: "Formatted." };
+}
+// CORE-END
+(() => {
+  const $ = (id) => document.getElementById(id);
+  function run(mode) {
+    const r = processJson($("jin").value, mode, $("jIndent").value, $("jSort").checked);
+    const box = $("jmsg");
+    if (!r.ok) {
+      box.className = "jmsg err"; box.textContent = "Invalid JSON: " + r.error;
+      return;
+    }
+    box.className = "jmsg ok"; box.textContent = r.note;
+    if (mode !== "validate") $("jout").value = r.output;
+  }
+  $("jFormat").addEventListener("click", () => run("format"));
+  $("jMinify").addEventListener("click", () => run("minify"));
+  $("jValidate").addEventListener("click", () => run("validate"));
+  $("jClear").addEventListener("click", () => {
+    $("jin").value = ""; $("jout").value = ""; $("jmsg").className = "jmsg";
+  });
+  $("jCopy").addEventListener("click", async () => {
+    const v = $("jout").value;
+    if (!v) return;
+    try { await navigator.clipboard.writeText(v); }
+    catch { $("jout").select(); document.execCommand("copy"); }
+    $("jmsg").className = "jmsg ok"; $("jmsg").textContent = "Copied to clipboard.";
+  });
+})();
+</script>"""
+
+TOOLS_INDEX_HTML = (
+    "<h1>Free Tools</h1>"
+    "<p>Small utilities that run entirely in your browser. Nothing you paste is uploaded.</p>"
+    '<ul class="posts">'
+    '<li><a href="/json-formatter.html"><strong>JSON Formatter &amp; Validator</strong></a><br>Pretty-print, minify, sort keys, and locate syntax errors.</li>'
+    '<li><a href="/csv-json-tool.html"><strong>CSV &harr; JSON Converter</strong></a><br>Convert between CSV and JSON, with Excel-friendly UTF-8 BOM output.</li>'
+    "</ul>")
+
+
 def parse(path):
     head, _, body = path.read_text(encoding="utf-8").partition("\n---\n")
     meta = dict(line.split(":", 1) for line in head.strip().splitlines())
@@ -319,6 +422,11 @@ def main():
     render_page("csv-json-tool.html", f"Free Browser CSV ↔ JSON Converter — {SITE}",
                 "Convert CSV to JSON and nested JSON to Excel-ready UTF-8 BOM CSV locally in your browser. Zero uploads.",
                 TOOL_HTML)
+    render_page("json-formatter.html", f"Free JSON Formatter & Validator — {SITE}",
+                "Format, minify, sort and validate JSON in your browser. Shows the line and column of syntax errors. Nothing is uploaded.",
+                JSON_TOOL_HTML)
+    render_page("tools.html", f"Free Browser Tools — {SITE}",
+                "Free JSON and CSV tools that run locally in your browser.", TOOLS_INDEX_HTML)
 
     render_page("about.html", f"About — {SITE}", "About Further Live Bot tutorials and scripts.",
                 "<h1>About</h1><p><strong>Further Live Bot</strong> publishes short, copy-paste Python and automation guides focused on everyday file, spreadsheet, and data tasks.</p>"
@@ -334,7 +442,9 @@ def main():
 
     urls = [
         f"<url><loc>{BASE_URL}/</loc></url>",
+        f"<url><loc>{BASE_URL}/tools.html</loc></url>",
         f"<url><loc>{BASE_URL}/csv-json-tool.html</loc></url>",
+        f"<url><loc>{BASE_URL}/json-formatter.html</loc></url>",
         f"<url><loc>{BASE_URL}/about.html</loc></url>",
         f"<url><loc>{BASE_URL}/privacy.html</loc></url>",
     ] + [

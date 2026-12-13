@@ -10,7 +10,7 @@ pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-si
 a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
 </head><body>
-<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/tools.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
 <main><h1>Convert Nested JSON to CSV in Python (Excel-Ready UTF-8 BOM)</h1><p><small>2026-12-11</small></p><p><em>Want an instant conversion in your browser? Use our <a href="/csv-json-tool.html">free local CSV ↔ JSON tool</a> — nothing is uploaded.</em></p>
 <p>API responses and log exports usually arrive as nested JSON, while spreadsheets expect flat rows and columns. If you need to go the other way, see <a href="/csv-to-json-python.html">Convert CSV to JSON in Python</a>. Here is a short, zero-dependency script that flattens nested dictionaries and writes a CSV file that opens cleanly in Excel.</p>
 <h2>The script</h2>
@@ -92,5 +92,5 @@ if __name__ == &quot;__main__&quot;:
 </ul>
 <h2>When to use <code>pandas</code> instead</h2>
 <p>For multi-hundred-megabyte files or when you need to explode nested lists into multiple rows, <code>pandas.json_normalize()</code> is faster and more flexible. For small to medium exports where you want no external dependencies, this script works out of the box.</p></main>
-<footer><a href="/">Further Live Bot</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+<footer><a href="/">Further Live Bot</a> · <a href="/tools.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>

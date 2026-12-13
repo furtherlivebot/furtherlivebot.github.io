@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://furtherlivebot.github.io/</loc></url>
+<url><loc>https://furtherlivebot.github.io/tools.html</loc></url>
 <url><loc>https://furtherlivebot.github.io/csv-json-tool.html</loc></url>
+<url><loc>https://furtherlivebot.github.io/json-formatter.html</loc></url>
 <url><loc>https://furtherlivebot.github.io/about.html</loc></url>
 <url><loc>https://furtherlivebot.github.io/privacy.html</loc></url>
 <url><loc>https://furtherlivebot.github.io/split-large-csv-python.html</loc><lastmod>2026-12-12</lastmod></url>

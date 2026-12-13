@@ -10,7 +10,7 @@ pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-si
 a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
 </head><body>
-<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/tools.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
 <main><h1>Convert CSV to JSON in Python (Handling UTF-8 BOM and Type Conversion)</h1><p><small>2026-12-11</small></p><p><em>Need a quick conversion without running Python? Try our <a href="/csv-json-tool.html">free browser CSV ↔ JSON converter</a> — it runs 100% locally in your browser.</em></p>
 <p>Converting a CSV export into JSON is a common task when preparing data for an API, a web frontend, or a NoSQL database. Python's standard library includes both <code>csv</code> and <code>json</code>, so you do not need to install any third-party packages.</p>
 <h2>The script</h2>
@@ -74,5 +74,5 @@ if __name__ == &quot;__main__&quot;:
 <li><strong>Semicolon-delimited files (European Excel exports):</strong> Pass <code>delimiter=";"</code> to <code>csv.DictReader(f, delimiter=";")</code>.</li>
 <li><strong>Large files (100 MB+):</strong> Instead of building one giant <code>rows</code> list in memory, write JSON Lines (<code>.jsonl</code>) by dumping one row per line.</li>
 </ul></main>
-<footer><a href="/">Further Live Bot</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+<footer><a href="/">Further Live Bot</a> · <a href="/tools.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>

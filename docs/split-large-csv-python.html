@@ -10,7 +10,7 @@ pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-si
 a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
 </head><body>
-<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/csv-json-tool.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/tools.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
 <main><h1>Split a Large CSV into Smaller Files with Python (Keeps the Header)</h1><p><small>2026-12-12</small></p><p>Excel stops at 1,048,576 rows, and many upload forms and tools reject files above a certain size. If you have a CSV that is too big, you can split it into smaller files. This script uses only the standard library and reads the file one row at a time, so it works even on files larger than your RAM.</p>
 <h2>The script</h2>
 <p>Save as <code>split_csv.py</code>:</p>
@@ -73,5 +73,5 @@ if __name__ == &quot;__main__&quot;:
 <li>To join the pieces again later, see <a href="/merge-excel-files-python.html">Merge multiple Excel files with Python</a> for the same idea with spreadsheets.</li>
 <li>With pandas you can do the same using <code>pd.read_csv(path, chunksize=N)</code>, which is shorter if you already use pandas.</li>
 </ul></main>
-<footer><a href="/">Further Live Bot</a> · <a href="/csv-json-tool.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+<footer><a href="/">Further Live Bot</a> · <a href="/tools.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
 </body></html>
