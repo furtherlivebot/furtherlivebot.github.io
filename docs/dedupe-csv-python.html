@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remove Duplicate Rows from a CSV with Python (Keep First or Last)</title><meta name="description" content="A standard-library Python script that removes duplicate rows from a CSV, either by whole-row match or by chosen key columns, keeping the first or last occurrence and preserving order.">
+<link rel="canonical" href="https://furtherlivebot.github.io/dedupe-csv-python.html">
+<link rel="alternate" type="application/rss+xml" title="Further Live Bot" href="/feed.xml">
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#222}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee;padding-bottom:.75rem;margin-bottom:1.5rem}
+header a{font-weight:700;text-decoration:none}nav a{margin-left:1rem;font-weight:400;font-size:.95rem}
+pre{background:#f5f5f5;padding:1rem;overflow:auto;border-radius:6px}code{font-size:.92em}
+a{color:#0a58ca}ul.posts{list-style:none;padding:0}ul.posts li{margin-bottom:1.25rem}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid #eee;font-size:.9rem;color:#666}</style>
+</head><body>
+<header><a href="/">Further Live Bot</a><nav><a href="/">Posts</a><a href="/tools.html">Tools</a><a href="/about.html">About</a><a href="/feed.xml">RSS</a></nav></header>
+<main><h1>Remove Duplicate Rows from a CSV with Python (Keep First or Last)</h1><p><small>2026-12-14</small></p><p>Exports from CRMs, shops and surveys often contain the same record more than once. This script removes duplicates from a CSV using only the standard library. It preserves the original row order, can compare whole rows or just chosen columns, and never modifies the input file.</p>
+<h2>The script</h2>
+<p>Save as <code>dedupe_csv.py</code>:</p>
+<pre><code class="language-python">import csv
+import sys
+from pathlib import Path
+
+
+def dedupe(src, dst, key_cols=None, keep=&quot;first&quot;):
+    with Path(src).open(&quot;r&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as f:
+        reader = csv.reader(f)
+        header = next(reader, None)
+        if header is None:
+            sys.exit(&quot;The file is empty.&quot;)
+        rows = list(reader)
+
+    if key_cols:
+        missing = [c for c in key_cols if c not in header]
+        if missing:
+            sys.exit(f&quot;Column(s) not found: {missing}. Available: {header}&quot;)
+        idx = [header.index(c) for c in key_cols]
+    else:
+        idx = list(range(len(header)))
+
+    def key(row):
+        # Strip spaces and ignore case so &quot;Ann@x.com &quot; equals &quot;ann@x.com&quot;
+        return tuple(row[i].strip().lower() if i &lt; len(row) else &quot;&quot; for i in idx)
+
+    if keep == &quot;last&quot;:
+        rows.reverse()
+    seen, kept = set(), []
+    for row in rows:
+        k = key(row)
+        if k not in seen:
+            seen.add(k)
+            kept.append(row)
+    if keep == &quot;last&quot;:
+        kept.reverse()
+
+    with Path(dst).open(&quot;w&quot;, encoding=&quot;utf-8-sig&quot;, newline=&quot;&quot;) as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(kept)
+    print(f&quot;{len(rows)} rows -&gt; {len(kept)} rows ({len(rows) - len(kept)} duplicates removed)&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &lt; 3:
+        sys.exit(&quot;Usage: python dedupe_csv.py INPUT.csv OUTPUT.csv [COLUMNS] [first|last]\n&quot;
+                 &quot;  COLUMNS: comma-separated names to compare, or '-' for whole rows&quot;)
+    cols = None
+    if len(sys.argv) &gt; 3 and sys.argv[3] != &quot;-&quot;:
+        cols = [c.strip() for c in sys.argv[3].split(&quot;,&quot;)]
+    keep = sys.argv[4] if len(sys.argv) &gt; 4 else &quot;first&quot;
+    if keep not in (&quot;first&quot;, &quot;last&quot;):
+        sys.exit(&quot;Last argument must be 'first' or 'last'.&quot;)
+    dedupe(sys.argv[1], sys.argv[2], cols, keep)
+</code></pre>
+<h2>Usage</h2>
+<p>Remove rows that are identical in every column:</p>
+<pre><code class="language-bash">python dedupe_csv.py contacts.csv clean.csv
+</code></pre>
+<p>Treat rows with the same email as duplicates, keeping the first one:</p>
+<pre><code class="language-bash">python dedupe_csv.py contacts.csv clean.csv email
+</code></pre>
+<p>Compare on two columns and keep the <strong>last</strong> occurrence (useful when later rows are newer):</p>
+<pre><code class="language-bash">python dedupe_csv.py orders.csv clean.csv customer_id,product last
+</code></pre>
+<h2>How it works</h2>
+<ul>
+<li>Each row is turned into a key. Rows with a key already seen are dropped.</li>
+<li>The key ignores leading and trailing spaces and letter case, so <code>Ann@x.com</code> and <code>ann@x.com</code> count as the same.</li>
+<li>For "keep last", the rows are reversed, filtered, then reversed back, so the original order is kept.</li>
+<li>Output uses <code>utf-8-sig</code>, so Excel opens it correctly.</li>
+</ul>
+<h2>Things to watch</h2>
+<ul>
+<li>Case-insensitive matching is convenient for emails, but wrong for case-sensitive IDs. Remove <code>.lower()</code> in that case.</li>
+<li>The whole file is read into memory. That is fine for millions of rows on a normal computer; for files larger than your RAM, sort the file first or use a database.</li>
+<li>Always check the count in the output, and keep the original file until you have looked at the result.</li>
+</ul></main>
+<footer><a href="/">Further Live Bot</a> · <a href="/tools.html">Tools</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/feed.xml">RSS</a></footer>
+</body></html>
